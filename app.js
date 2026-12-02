@@ -31,6 +31,7 @@ const presetButtons = document.querySelectorAll("[data-preset]");
 document.querySelectorAll("[data-panel]").forEach((button) => {
   button.addEventListener("click", () => {
     document.querySelectorAll("[data-panel]").forEach((item) => item.classList.toggle("is-active", item === button));
+    document.getElementById(`${button.dataset.panel}-section`).open = true;
     document.getElementById(`${button.dataset.panel}-section`).scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
 });
@@ -347,6 +348,7 @@ function refreshCropStatus() {
 function applyCrop() {
   const rect = normalizedCropRect();
   if (!rect) return;
+  commitHistory();
 
   drawImage(false);
   const cropCanvas = document.createElement("canvas");
@@ -354,6 +356,7 @@ function applyCrop() {
   cropCanvas.height = rect.height;
   const cropCtx = cropCanvas.getContext("2d");
   cropCtx.drawImage(canvas, rect.x, rect.y, rect.width, rect.height, 0, 0, rect.width, rect.height);
+  prepareCropReferences(rect);
 
   const image = new Image();
   image.addEventListener("load", () => {
@@ -380,7 +383,12 @@ function loadFile(file) {
   const reader = new FileReader();
   reader.addEventListener("load", () => {
     const image = new Image();
+    image.addEventListener("error", () => setStatus("Die Bilddatei konnte nicht geöffnet werden"));
     image.addEventListener("load", () => {
+      if (image.width > 8000 || image.height > 8000) {
+        setStatus("Bitte ein Bild mit maximal 8000 Pixeln pro Seite wählen");
+        return;
+      }
       sourceImage = image;
       sourceName = file.name.replace(/\.[^.]+$/, "") || "pixel-studio";
       ratio = image.width / image.height;
@@ -399,6 +407,7 @@ function loadFile(file) {
       setCropMode(false);
       setStatus(`${file.name} geladen`);
       drawImage();
+      studioImageLoaded();
     });
     image.src = reader.result;
   });
@@ -406,11 +415,14 @@ function loadFile(file) {
 }
 
 function handleDimensionInput(changed) {
+  const clampSize = (value) => Math.max(1, Math.min(8000, Math.round(Number(value) || 1)));
+  widthInput.value = clampSize(widthInput.value);
+  heightInput.value = clampSize(heightInput.value);
   if (lockRatio.checked && sourceImage) {
     if (changed === "width") {
-      heightInput.value = Math.round(Number(widthInput.value) / ratio);
+      heightInput.value = clampSize(Number(widthInput.value) / ratio);
     } else {
-      widthInput.value = Math.round(Number(heightInput.value) * ratio);
+      widthInput.value = clampSize(Number(heightInput.value) * ratio);
     }
   }
   drawImage();
@@ -556,17 +568,7 @@ resetButton.addEventListener("click", () => {
   drawImage();
 });
 
-downloadButton.addEventListener("click", () => {
-  drawImage(false);
-  const mime = formatSelect.value;
-  const extension = mime.split("/")[1].replace("jpeg", "jpg");
-  const quality = Number(qualityInput.value) / 100;
-  const link = document.createElement("a");
-  link.download = `${sourceName}-${canvas.width}x${canvas.height}.${extension}`;
-  link.href = canvas.toDataURL(mime, quality);
-  link.click();
-  drawImage();
-});
+downloadButton.addEventListener("click", () => openExport());
 
 updateQuality();
 updateTolerance();

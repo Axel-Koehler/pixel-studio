@@ -7,7 +7,8 @@
     <meta name="description" content="Pixel Studio ist ein minimalistischer Bildeditor zum Skalieren, Konvertieren und Optimieren von Fotos.">
     <title>Pixel Studio</title>
     <link rel="manifest" href="manifest.webmanifest">
-    <link rel="stylesheet" href="workspace.css">
+    <link rel="stylesheet" href="workspace.css?v=2">
+    <link rel="stylesheet" href="editor.css?v=2">
   </head>
   <body>
     <div class="app-shell">
@@ -15,13 +16,18 @@
         <div class="brand-block">
           <div>
             <h1>Pixel Studio</h1>
-            <p id="status-label" class="range-label">Bild laden und präzise optimieren</p>
+            <p class="range-label">Bildbearbeitung</p>
           </div>
         </div>
 
         <span class="header-credit">Software-Entwickler <strong>Axel Köhler</strong></span>
       </header>
       <div class="commandbar">
+        <label class="upload-button"><input id="file-input" type="file" accept="image/*"><i data-lucide="image-plus"></i>Bild öffnen</label>
+        <label class="upload-button" title="Projekt öffnen"><input id="project-input" type="file" accept=".pixelstudio,application/json"><i data-lucide="folder-open"></i><span>Projekt öffnen</span></label>
+        <button class="text-button" id="save-project" disabled><i data-lucide="save"></i>Projekt speichern</button>
+        <button class="text-button icon-button" id="undo-button" title="Rückgängig (Strg+Z)" aria-label="Rückgängig" disabled><i data-lucide="undo-2"></i></button>
+        <button class="text-button icon-button" id="redo-button" title="Wiederholen (Strg+Umschalt+Z)" aria-label="Wiederholen" disabled><i data-lucide="redo-2"></i></button>
         <nav class="view-tabs" aria-label="Werkzeugmodus">
           <button class="tab-button is-active" type="button" data-fit="contain">Einpassen</button>
           <button class="tab-button" type="button" data-fit="cover">Füllen</button>
@@ -41,6 +47,9 @@
           <h3>Bildbearbeitung</h3>
           <button type="button" class="library-button is-active" data-panel="dimensions">Bildgröße</button>
           <button type="button" class="library-button" data-panel="cutout">Freistellen</button>
+          <button type="button" class="library-button" data-tool="erase" disabled><i data-lucide="eraser"></i>Entfernen-Pinsel</button>
+          <button type="button" class="library-button" data-tool="restore" disabled><i data-lucide="brush"></i>Wiederherstellen</button>
+          <button type="button" class="library-button" data-tool="move" disabled><i data-lucide="move"></i>Bild verschieben</button>
           <button type="button" class="library-button" data-panel="export">Export</button>
           <h3>Formatvorlagen</h3>
           <button class="library-button" type="button" data-preset="1080x1080">Quadrat · 1:1</button>
@@ -49,6 +58,15 @@
           <button class="library-button" type="button" data-preset="1200x630">Open Graph</button>
         </aside>
         <section class="preview-shell" aria-label="Bildvorschau">
+          <div class="canvas-toolbar">
+            <button class="text-button icon-button" id="zoom-out" title="Verkleinern" aria-label="Verkleinern"><i data-lucide="zoom-out"></i></button>
+            <output id="zoom-label">100%</output>
+            <button class="text-button icon-button" id="zoom-in" title="Vergrößern" aria-label="Vergrößern"><i data-lucide="zoom-in"></i></button>
+            <button class="text-button" id="zoom-fit" title="Arbeitsfläche einpassen">Einpassen</button>
+            <button class="text-button" id="zoom-actual" title="Ein Bildpixel pro Bildschirmpixel">100%</button>
+            <label class="toggle-row compare-toggle"><input type="checkbox" id="compare-toggle" disabled>Vorher / Nachher</label>
+          </div>
+          <label class="compare-control" hidden><span>Original</span><input id="compare-position" type="range" min="0" max="100" value="50" aria-label="Vergleichsposition"><span>Bearbeitet</span></label>
           <div class="drop-zone" id="drop-zone">
             <canvas id="preview-canvas" width="1200" height="800"></canvas>
           </div>
@@ -56,10 +74,6 @@
 
         <aside class="control-shell" aria-label="Bildoptionen">
           <h2>EIGENSCHAFTEN</h2>
-          <label class="upload-button">
-            <input id="file-input" type="file" accept="image/*">
-            Bild auswählen
-          </label>
 
           <div class="stats-grid">
             <div>
@@ -72,7 +86,8 @@
             </div>
           </div>
 
-          <div class="field-grid" id="dimensions-section">
+          <details open id="dimensions-section"><summary>Bildgröße</summary><div class="section-content">
+          <div class="field-grid">
             <label class="field">
               <span>Breite</span>
               <input id="width-input" type="number" min="1" max="8000" value="1200">
@@ -87,8 +102,11 @@
             <input id="lock-ratio" type="checkbox" checked>
             Seitenverhältnis halten
           </label>
+          </div></details>
 
-          <label class="field" id="export-section">
+          <details open id="export-section"><summary>Export</summary><div class="section-content">
+          <label class="field"><span>Dateiname</span><input id="filename-input" type="text" value="pixel-studio" maxlength="120"></label>
+          <label class="field">
             <span>Format</span>
             <select id="format-select">
               <option value="image/png">PNG</option>
@@ -111,9 +129,10 @@
             <input id="transparent-toggle" type="checkbox">
             Transparenz exportieren
           </label>
+          <span id="estimated-size" class="export-estimate">-</span>
+          </div></details>
 
-          <div class="effect-panel" id="cutout-section">
-            <div class="effect-header">Freistellen</div>
+          <details open id="cutout-section"><summary>Freistellen</summary><div class="section-content">
             <div class="field-grid">
               <label class="field">
                 <span>Farbe</span>
@@ -129,7 +148,9 @@
               <button class="primary-button" id="remove-color-button" type="button" disabled>Farbe entfernen</button>
               <button class="primary-button" id="remove-background-button" type="button" disabled>Hintergrund entfernen</button>
             </div>
-          </div>
+            <label class="field"><span>Pinselgröße <output id="brush-size-label">40 px</output></span><input id="brush-size" type="range" min="2" max="300" value="40"></label>
+            <label class="field"><span>Weiche Kante <output id="brush-softness-label">30%</output></span><input id="brush-softness" type="range" min="0" max="100" value="30"></label>
+          </div></details>
 
           <div class="crop-panel" id="crop-panel" hidden>
             <div class="crop-status" id="crop-status">Rahmen im Bild aufziehen</div>
@@ -149,10 +170,17 @@
       </main>
 
       <footer class="footer-actions">
-        <span class="sync-status">Bereit · Lokal im Browser</span><span class="footer-unit">Pixel Studio · Einheit: px</span>
+        <span id="status-label" class="sync-status" role="status" aria-live="polite">Bereit · Lokal im Browser</span><span class="footer-unit">Pixel Studio · Einheit: px</span>
       </footer>
     </div>
+    <dialog id="export-dialog">
+      <div class="dialog-header"><h2>Exportvorschau</h2><button class="text-button icon-button" id="close-export" title="Schließen" aria-label="Schließen"><i data-lucide="x"></i></button></div>
+      <div class="export-preview"><img id="export-preview-image" alt="Vorschau der Exportdatei"></div>
+      <p id="export-info"></p><button class="primary-button" id="confirm-download"><i data-lucide="download"></i>Herunterladen</button>
+    </dialog>
 
-    <script src="app.js"></script>
+    <script src="lucide.min.js"></script>
+    <script src="app.js?v=2"></script>
+    <script src="studio.js?v=2"></script>
   </body>
 </html>

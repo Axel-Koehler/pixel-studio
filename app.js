@@ -28,6 +28,12 @@ const exportSize = document.querySelector("#export-size");
 const statusLabel = document.querySelector("#status-label");
 const fitButtons = document.querySelectorAll("[data-fit]");
 const presetButtons = document.querySelectorAll("[data-preset]");
+document.querySelectorAll("[data-panel]").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll("[data-panel]").forEach((item) => item.classList.toggle("is-active", item === button));
+    document.getElementById(`${button.dataset.panel}-section`).scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+});
 
 let sourceImage = null;
 let sourceName = "pixel-studio";

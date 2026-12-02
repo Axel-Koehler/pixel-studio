@@ -7,7 +7,7 @@
     <meta name="description" content="Pixel Studio ist ein minimalistischer Bildeditor zum Skalieren, Konvertieren und Optimieren von Fotos.">
     <title>Pixel Studio</title>
     <link rel="manifest" href="manifest.webmanifest">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="workspace.css">
   </head>
   <body>
     <div class="app-shell">
@@ -19,6 +19,9 @@
           </div>
         </div>
 
+        <span class="header-credit">Software-Entwickler <strong>Axel Köhler</strong></span>
+      </header>
+      <div class="commandbar">
         <nav class="view-tabs" aria-label="Werkzeugmodus">
           <button class="tab-button is-active" type="button" data-fit="contain">Einpassen</button>
           <button class="tab-button" type="button" data-fit="cover">Füllen</button>
@@ -30,9 +33,21 @@
           <button class="text-button" id="reset-button" type="button">Reset</button>
           <button class="primary-button" id="download-button" type="button" disabled>Download</button>
         </div>
-      </header>
+      </div>
 
       <main class="studio-stage">
+        <aside class="library-shell" aria-label="Werkzeuge">
+          <h2>WERKZEUGE</h2>
+          <h3>Bildbearbeitung</h3>
+          <button type="button" class="library-button is-active" data-panel="dimensions">Bildgröße</button>
+          <button type="button" class="library-button" data-panel="cutout">Freistellen</button>
+          <button type="button" class="library-button" data-panel="export">Export</button>
+          <h3>Formatvorlagen</h3>
+          <button class="library-button" type="button" data-preset="1080x1080">Quadrat · 1:1</button>
+          <button class="library-button" type="button" data-preset="1920x1080">Querformat · 16:9</button>
+          <button class="library-button" type="button" data-preset="1080x1920">Hochformat · 9:16</button>
+          <button class="library-button" type="button" data-preset="1200x630">Open Graph</button>
+        </aside>
         <section class="preview-shell" aria-label="Bildvorschau">
           <div class="drop-zone" id="drop-zone">
             <canvas id="preview-canvas" width="1200" height="800"></canvas>
@@ -40,6 +55,7 @@
         </section>
 
         <aside class="control-shell" aria-label="Bildoptionen">
+          <h2>EIGENSCHAFTEN</h2>
           <label class="upload-button">
             <input id="file-input" type="file" accept="image/*">
             Bild auswählen
@@ -56,7 +72,7 @@
             </div>
           </div>
 
-          <div class="field-grid">
+          <div class="field-grid" id="dimensions-section">
             <label class="field">
               <span>Breite</span>
               <input id="width-input" type="number" min="1" max="8000" value="1200">
@@ -72,7 +88,7 @@
             Seitenverhältnis halten
           </label>
 
-          <label class="field">
+          <label class="field" id="export-section">
             <span>Format</span>
             <select id="format-select">
               <option value="image/png">PNG</option>
@@ -96,7 +112,7 @@
             Transparenz exportieren
           </label>
 
-          <div class="effect-panel">
+          <div class="effect-panel" id="cutout-section">
             <div class="effect-header">Freistellen</div>
             <div class="field-grid">
               <label class="field">
@@ -133,7 +149,7 @@
       </main>
 
       <footer class="footer-actions">
-        <span class="sync-status">Lokal im Browser</span>
+        <span class="sync-status">Bereit · Lokal im Browser</span><span class="footer-unit">Pixel Studio · Einheit: px</span>
       </footer>
     </div>
 
